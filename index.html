@@ -1887,9 +1887,24 @@
         body.dark.view-mode-active #app-footer button:hover {
             color: #f0ecf8 !important;
         }
-        body.view-mode-active #doc-title,
-        body.view-mode-active #doc-content {
+        body.view-mode-active #doc-title {
             pointer-events: none !important;
+        }
+        /* 閲覧モードの自動リンク */
+        #doc-content .tt-auto-link {
+            color: #d4a900 !important;
+            text-decoration: underline;
+            text-decoration-color: currentColor;
+            text-underline-offset: 3px;
+            cursor: pointer;
+            transition: color 280ms ease, text-decoration-color 280ms ease;
+            pointer-events: auto;
+        }
+        body.dark #doc-content .tt-auto-link {
+            color: #b78aff !important;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #doc-content .tt-auto-link { transition: none; }
         }
     
 /* コピー元の太字は900相当の濃さで表示する。
@@ -4686,6 +4701,94 @@ body.dark #delete-doc-btn:hover > svg {
                 this.refreshBrandDashboard();
             }
 
+            // 閲覧モードだけでURLと #ワードをリンク化する。
+            // 元の文書HTMLや保存データにはリンク要素を残さない。
+            linkifyViewContent() {
+                const root = this.contentInput;
+                if (!root) return;
+
+                // 既にリンク化されている場合の二重処理を防止。
+                this.unlinkViewContent();
+
+                const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+                    acceptNode: node => {
+                        if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+                        const parent = node.parentElement;
+                        if (!parent || parent.closest('a, script, style, .search-highlight')) return NodeFilter.FILTER_REJECT;
+                        return NodeFilter.FILTER_ACCEPT;
+                    }
+                });
+                const nodes = [];
+                while (walker.nextNode()) nodes.push(walker.currentNode);
+
+                const pattern = /https?:\/\/[^\s<>"'“”‘’]+|#[\p{L}\p{N}_-]+/gu;
+                const trailingUrlPunctuation = /[),.!?;:，。！？、）】」』]+$/u;
+
+                nodes.forEach(node => {
+                    const source = node.nodeValue;
+                    const fragment = document.createDocumentFragment();
+                    let cursor = 0;
+                    let changed = false;
+                    for (const match of source.matchAll(pattern)) {
+                        let token = match[0];
+                        let visibleToken = token;
+                        let suffix = '';
+                        if (/^https?:\/\//i.test(token)) {
+                            const trim = token.match(trailingUrlPunctuation);
+                            if (trim) {
+                                suffix = trim[0];
+                                visibleToken = token.slice(0, -suffix.length);
+                            }
+                        }
+                        if (!visibleToken) continue;
+                        const start = match.index;
+                        if (start > cursor) fragment.appendChild(document.createTextNode(source.slice(cursor, start)));
+                        const link = document.createElement('a');
+                        link.className = 'tt-auto-link';
+                        link.textContent = visibleToken;
+                        link.dataset.autoLink = 'true';
+                        if (visibleToken.startsWith('#')) {
+                            const keyword = visibleToken.slice(1);
+                            link.href = 'https://www.google.com/search?q=' + encodeURIComponent(keyword);
+                            link.target = '_blank';
+                            link.rel = 'noopener noreferrer';
+                            link.title = `「${keyword}」をブラウザで検索`;
+                        } else {
+                            try {
+                                const url = new URL(visibleToken);
+                                if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('unsupported protocol');
+                                link.href = url.href;
+                                link.target = '_blank';
+                                link.rel = 'noopener noreferrer';
+                                link.title = 'リンクを開く';
+                            } catch (_) {
+                                fragment.appendChild(document.createTextNode(visibleToken + suffix));
+                                cursor = start + token.length;
+                                changed = true;
+                                continue;
+                            }
+                        }
+                        fragment.appendChild(link);
+                        if (suffix) fragment.appendChild(document.createTextNode(suffix));
+                        cursor = start + token.length;
+                        changed = true;
+                    }
+                    if (changed) {
+                        if (cursor < source.length) fragment.appendChild(document.createTextNode(source.slice(cursor)));
+                        node.parentNode.replaceChild(fragment, node);
+                    }
+                });
+            }
+
+            // 自動生成したリンクだけをテキストへ戻し、編集・保存HTMLに影響させない。
+            unlinkViewContent() {
+                const root = this.contentInput;
+                if (!root) return;
+                root.querySelectorAll('a.tt-auto-link[data-auto-link="true"]').forEach(link => {
+                    link.replaceWith(document.createTextNode(link.textContent || ''));
+                });
+            }
+
             setViewMode(enable, options = {}) {
                 const { silent = false } = options;
                 this.isViewMode = enable;
@@ -4697,6 +4800,8 @@ body.dark #delete-doc-btn:hover > svg {
                 const viewBtn = document.getElementById('view-mode-btn');
 
                 if (enable) {
+                    // 閲覧モードに入る直前に、表示用の自動リンクだけを生成する。
+                    this.linkifyViewContent();
                     // 閲覧モードでも検索や各種表示操作は使える。本文編集と装飾だけを禁止。
                     ta.setAttribute('contenteditable', 'false');
                     title.setAttribute('readonly', 'readonly');
@@ -4709,6 +4814,8 @@ body.dark #delete-doc-btn:hover > svg {
                     document.body.classList.add('view-mode-active');
                     if (!silent) this.showToast('閲覧モード');
                 } else {
+                    // 編集へ戻るときは表示用リンクを解除し、元の文字列に戻す。
+                    this.unlinkViewContent();
                     ta.setAttribute('contenteditable', 'true');
                     title.removeAttribute('readonly');
                     ta.classList.remove('cursor-default');
@@ -5524,6 +5631,8 @@ this.searchMutationObserver = new MutationObserver((mutations) => {
                 // 本文はcontentHtmlのみから復元する。旧contentは起動時移行でHTML化済み。
                 this.setHtml(doc.contentHtml || '');
                 this.explicitLineBreaks = 0;
+                // 閲覧モードのまま文書を切り替えた場合も、新しい本文をリンク化する。
+                if (this.isViewMode) this.linkifyViewContent();
                 
                 const timeStr = new Date(doc.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                 this.lastSavedTimeEl.textContent = `保存済み: ${timeStr}`;
@@ -6745,7 +6854,13 @@ this.searchMutationObserver = new MutationObserver((mutations) => {
             }
 
             getHtml() {
-                return this.contentInput ? this.contentInput.innerHTML : '';
+                if (!this.contentInput) return '';
+                // 閲覧モード用の一時リンクは文書データへ保存しない。
+                const clone = this.contentInput.cloneNode(true);
+                clone.querySelectorAll('a.tt-auto-link[data-auto-link="true"]').forEach(link => {
+                    link.replaceWith(document.createTextNode(link.textContent || ''));
+                });
+                return clone.innerHTML;
             }
 
             setHtml(html) {
