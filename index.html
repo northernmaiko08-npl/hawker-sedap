@@ -1901,22 +1901,38 @@
     text-shadow: none;
 }
 
+/* 書式ボタン：元ファイルの太字ボタンと同じ文字サイズ・字形に統一 */
+.format-toggle-btn{width:28px;height:28px;display:flex;align-items:center;justify-content:center;border:1px solid #d6d3d1;border-radius:0.25rem;color:#292524;background:transparent;font-size:16px;line-height:1;transition:background .14s,border-color .14s,color .14s}
+.format-toggle-btn:hover{background:#ede6d3;border-color:#a8a29e}
+.format-toggle-btn:active{transform:scale(.96)}
+#bold-btn{font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif;font-size:16px;font-weight:900!important;-webkit-text-stroke:0;text-shadow:none}
+#italic-btn{font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif;font-size:16px;font-style:italic;font-weight:400;-webkit-text-stroke:0;text-shadow:none}
+#underline-btn{font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif;font-size:16px;font-weight:400;-webkit-text-stroke:0;text-shadow:none;text-decoration-thickness:auto;text-underline-offset:auto}
+.format-toggle-btn.active-ink{background:#e7ddc8;border-color:#a8a29e;color:#1c1917;box-shadow:inset 0 0 0 1px rgba(120,113,108,.14)}
+.dark .format-toggle-btn{color:#e7e5e4;border-color:rgba(255,255,255,.2)}
+.dark .format-toggle-btn:hover,.dark .format-toggle-btn.active-ink{background:#40384d;border-color:#8b7ba6;color:#fff}
+#doc-content blockquote{margin:.65em 0;padding:.35em .85em;border-left:3px solid #b08a52;background:rgba(176,138,82,.08);color:inherit;border-radius:0 5px 5px 0}
+.dark #doc-content blockquote{border-left-color:#a78bfa;background:rgba(167,139,250,.09)}
+
 /* 太字ボタンが有効なときも一目で分かるようにする */
 #bold-btn.active,
 #bold-btn.active-bold,
 #bold-btn[aria-pressed="true"] {
     font-weight: 900 !important;
+    -webkit-text-stroke: 0;
+    text-shadow: none;
 }
 </style>
 
 <style id="share-sheet-polish">
 #share-menu{background:rgba(15,23,42,.34)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:16px!important}
-.editor-action-icon{width:32px;height:32px;display:grid;place-items:center;border:1px solid rgba(120,113,108,.18);border-radius:10px;background:rgba(255,255,255,.45);color:#57534e;cursor:pointer;transition:transform .14s ease,background .14s ease,border-color .14s ease,color .14s ease;box-shadow:0 1px 2px rgba(0,0,0,.03)}
-.editor-action-icon:hover{transform:translateY(-1px);background:rgba(255,255,255,.8);border-color:rgba(120,113,108,.30);color:#292524}
+.editor-action-icon{width:29px;height:29px;display:grid;place-items:center;border:1px solid rgba(120,113,108,.18);border-radius:10px;background:rgba(255,255,255,.45);color:#57534e;cursor:pointer;transition:transform .14s ease,background .14s ease,border-color .14s ease,color .14s ease;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.editor-action-icon:hover:not(:disabled){transform:none;background:#e7ddc8;border-color:#a8a29e;color:#1c1917;box-shadow:inset 0 0 0 1px rgba(120,113,108,.14)}
 .editor-action-icon:active{transform:scale(.94)}
-.editor-action-icon svg{width:17px;height:17px;display:block}
+.editor-action-icon:disabled{transform:none!important;box-shadow:none!important}
+.editor-action-icon svg{width:15px;height:15px;display:block}
 .dark .editor-action-icon{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.10);color:#d6d3d1}
-.dark .editor-action-icon:hover{background:rgba(255,255,255,.10);color:#fff}
+.dark .editor-action-icon:hover:not(:disabled){transform:none;background:#40384d;border-color:#8b7ba6;color:#fff;box-shadow:inset 0 0 0 1px rgba(167,139,250,.18)}
 
 /* Import dialogs: always above the library panel, including offline builds where arbitrary z-index utilities may be unavailable. */
 #import-mode-dialog, #import-replace-confirm { position:fixed !important; z-index:10000 !important; inset:0 !important; }
@@ -2418,12 +2434,24 @@ body.dark #delete-doc-btn:hover > svg {
 
                     <!-- Format toolbar: 太字 → 色 -->
                     <div id="color-toolbar" class="flex items-center gap-2 mb-3 shrink-0">
-                        <button type="button" id="bold-btn" class="w-7 h-7 flex items-center justify-center rounded border border-stone-300 text-stone-800 font-serif font-black text-base hover:bg-paper-200 transition-colors" title="太字">B</button>
+                        <button type="button" id="bold-btn" class="format-toggle-btn font-serif font-black" title="太字" aria-label="太字" aria-pressed="false">B</button>
+                        <button type="button" id="italic-btn" class="format-toggle-btn font-serif italic" title="斜体" aria-label="斜体" aria-pressed="false">I</button>
+                        <button type="button" id="underline-btn" class="format-toggle-btn underline" title="下線" aria-label="下線" aria-pressed="false">U</button>
                         <span class="w-px h-5 bg-paper-200 mx-0.5" aria-hidden="true"></span>
                         <span class="text-[10px] font-mono text-stone-400">色</span>
                         <button type="button" id="ink-red-btn" class="w-7 h-7 rounded-full border border-stone-300 shadow-sm transition-transform hover:scale-110" style="background:#e11d48" title="赤"></button>
                         <button type="button" id="ink-orange-btn" class="w-7 h-7 rounded-full border border-stone-300 shadow-sm transition-transform hover:scale-110" style="background:#f59e0b" title="オレンジ"></button>
                         <button type="button" id="ink-clear-btn" class="px-2 py-1 text-[10px] font-mono border border-stone-300 rounded text-stone-500 hover:bg-paper-200" title="色をクリア">標準</button>
+                        <span class="flex-1" aria-hidden="true"></span>
+                        <span class="w-px h-5 bg-paper-200 mx-0.5" aria-hidden="true"></span>
+                        <div id="undo-redo-group" class="flex items-center gap-1" role="group" aria-label="編集履歴">
+                            <button id="undo-btn" type="button" class="editor-action-icon" title="もどる（元に戻す）" aria-label="もどる" disabled>
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h9a7 7 0 0 1 0 14h-2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            </button>
+                            <button id="redo-btn" type="button" class="editor-action-icon" title="やり直す（取り消した操作を戻す）" aria-label="やり直す" disabled>
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5m5 5H11a7 7 0 0 0 0 14h2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Highlight Overlay + contenteditable -->
@@ -2557,6 +2585,11 @@ body.dark #delete-doc-btn:hover > svg {
                             <div>自動同期 <kbd class="font-mono bg-paper-100 border border-paper-200 px-1 rounded">Ctrl O</kbd></div>
                             <div>閲覧 / 編集切替 <kbd class="font-mono bg-paper-100 border border-paper-200 px-1 rounded">Ctrl + Alt</kbd></div>
                             <div>通常 / ダーク切替 <kbd class="font-mono bg-paper-100 border border-paper-200 px-1 rounded">Ctrl + Space</kbd></div>
+                            <div>元に戻す <kbd class="font-mono bg-paper-100 border border-paper-200 px-1 rounded">Ctrl + Z</kbd></div>
+                            <div>やり直す <kbd class="font-mono bg-paper-100 border border-paper-200 px-1 rounded">Ctrl + X</kbd></div>
+                            <div>赤文字 <kbd class="font-mono bg-paper-100 border border-paper-200 px-1 rounded">Ctrl + ←</kbd></div>
+                            <div>オレンジ文字 <kbd class="font-mono bg-paper-100 border border-paper-200 px-1 rounded">Ctrl + →</kbd></div>
+                            <div>書式切替 / 解除 <kbd class="font-mono bg-paper-100 border border-paper-200 px-1 rounded">Ctrl + ↑ / ↓</kbd></div>
                             <div>候補移動 <kbd class="font-mono bg-paper-100 border border-paper-200 px-1 rounded">↑↓</kbd></div>
                             <div>改行 <kbd class="font-mono bg-paper-100 border border-paper-200 px-1 rounded">Enter</kbd></div>
                             <div>空白 <kbd class="font-mono bg-paper-100 border border-paper-200 px-1 rounded">Space</kbd></div>
@@ -3325,7 +3358,17 @@ body.dark #delete-doc-btn:hover > svg {
                 this.isViewMode = false;
                 this.activeInk = null; // null | 'red' | 'orange'
                 this.activeBold = false;
+                this.activeItalic = false;
+                this.activeUnderline = false;
                 this.explicitLineBreaks = 0;
+                // 独自Undo履歴：DOM構造・装飾・タイトル・選択位置をまとめて保持する。
+                this.undoStack = [];
+                this.redoStack = [];
+                this.pendingUndoSnapshot = null;
+                this.lastUndoGroupAt = 0;
+                this.lastUndoGroupType = '';
+                this.undoLimit = 120;
+                this.isApplyingHistory = false;
                 this.searchMatches = [];
                 this.currentMatchIndex = -1;
                 this.libraryDocs = [];
@@ -3476,6 +3519,133 @@ body.dark #delete-doc-btn:hover > svg {
                 }));
             }
 
+            captureUndoSnapshot() {
+                const selection = window.getSelection();
+                let anchorOffset = 0, focusOffset = 0, hasEditorSelection = false;
+                const getOffset = (node, offset) => {
+                    if (!node || !this.contentInput.contains(node)) return 0;
+                    const range = document.createRange();
+                    range.selectNodeContents(this.contentInput);
+                    try { range.setEnd(node, offset); } catch (_) { return 0; }
+                    return range.toString().length;
+                };
+                if (selection && selection.rangeCount &&
+                    this.contentInput.contains(selection.anchorNode) &&
+                    this.contentInput.contains(selection.focusNode)) {
+                    anchorOffset = getOffset(selection.anchorNode, selection.anchorOffset);
+                    focusOffset = getOffset(selection.focusNode, selection.focusOffset);
+                    hasEditorSelection = true;
+                }
+                return {
+                    html: this.contentInput.innerHTML,
+                    title: this.titleInput.value,
+                    anchorOffset, focusOffset, hasEditorSelection,
+                    explicitLineBreaks: this.explicitLineBreaks
+                };
+            }
+
+            restoreUndoSelection(snapshot) {
+                if (!snapshot.hasEditorSelection) return;
+                const locate = (target) => {
+                    const walker = document.createTreeWalker(this.contentInput, NodeFilter.SHOW_TEXT);
+                    let node, remaining = Math.max(0, target);
+                    while ((node = walker.nextNode())) {
+                        const len = node.nodeValue.length;
+                        if (remaining <= len) return { node, offset: remaining };
+                        remaining -= len;
+                    }
+                    return { node: this.contentInput, offset: this.contentInput.childNodes.length };
+                };
+                const a = locate(snapshot.anchorOffset);
+                const f = locate(snapshot.focusOffset);
+                const selection = window.getSelection();
+                if (!selection) return;
+                try {
+                    selection.removeAllRanges();
+                    const range = document.createRange();
+                    range.setStart(a.node, a.offset);
+                    range.setEnd(f.node, f.offset);
+                    selection.addRange(range);
+                } catch (_) {
+                    this.contentInput.focus();
+                }
+            }
+
+            updateUndoButton() {
+                const undoButton = document.getElementById('undo-btn');
+                const redoButton = document.getElementById('redo-btn');
+                const update = (button, enabled, activeTitle, inactiveTitle) => {
+                    if (!button) return;
+                    button.disabled = !enabled;
+                    button.style.opacity = enabled ? '1' : '.38';
+                    button.style.cursor = enabled ? 'pointer' : 'not-allowed';
+                    button.title = enabled ? activeTitle : inactiveTitle;
+                };
+                update(undoButton, this.undoStack.length > 0 && !this.isViewMode,
+                    'もどる（元に戻す）', '戻せる操作はありません');
+                update(redoButton, this.redoStack.length > 0 && !this.isViewMode,
+                    'やり直す（取り消した操作を戻す）', 'やり直せる操作はありません');
+            }
+
+            recordUndoInput(inputType = '') {
+                if (this.isApplyingHistory || !this.pendingUndoSnapshot) return;
+                const snapshot = this.pendingUndoSnapshot;
+                this.pendingUndoSnapshot = null;
+                const now = Date.now();
+                const isTyping = /^insertText$/.test(inputType);
+                const canGroup = isTyping && this.lastUndoGroupType === 'insertText' &&
+                    now - this.lastUndoGroupAt < 700;
+                if (!canGroup) {
+                    this.undoStack.push(snapshot);
+                    if (this.undoStack.length > this.undoLimit) this.undoStack.shift();
+                }
+                this.redoStack.length = 0;
+                this.lastUndoGroupAt = now;
+                this.lastUndoGroupType = isTyping ? 'insertText' : inputType;
+                this.updateUndoButton();
+            }
+
+            async applyUndoSnapshot(snapshot) {
+                if (!snapshot) return;
+                this.isApplyingHistory = true;
+                this.contentInput.innerHTML = snapshot.html;
+                this.titleInput.value = snapshot.title;
+                this.explicitLineBreaks = snapshot.explicitLineBreaks || 0;
+                this.normalizeThemeBoundTextColors(this.contentInput);
+                this.restoreUndoSelection(snapshot);
+                this.updateCounts();
+                this.refreshBrandDashboard();
+                this.syncEditorHeight();
+                this.updateSearchHighlights();
+                this.scheduleSearchHighlightRefresh();
+                this.triggerAutoSave();
+                this.contentInput.focus();
+                this.isApplyingHistory = false;
+            }
+
+            undo() {
+                if (this.isViewMode || !this.undoStack.length) return;
+                const current = this.captureUndoSnapshot();
+                const previous = this.undoStack.pop();
+                this.redoStack.push(current);
+                this.lastUndoGroupType = '';
+                this.lastUndoGroupAt = 0;
+                this.applyUndoSnapshot(previous);
+                this.updateUndoButton();
+            }
+
+            redo() {
+                if (this.isViewMode || !this.redoStack.length) return;
+                const current = this.captureUndoSnapshot();
+                const next = this.redoStack.pop();
+                this.undoStack.push(current);
+                if (this.undoStack.length > this.undoLimit) this.undoStack.shift();
+                this.lastUndoGroupType = '';
+                this.lastUndoGroupAt = 0;
+                this.applyUndoSnapshot(next);
+                this.updateUndoButton();
+            }
+
             bindEvents() {
                 // Character Counter & Auto Save + Highlight sync
                 const updateRealtimeCounts = () => {
@@ -3513,7 +3683,7 @@ body.dark #delete-doc-btn:hover > svg {
                     const allowedTags = new Set([
                         'B', 'STRONG', 'BR', 'DIV', 'P', 'SPAN', 'FONT',
                         'I', 'EM', 'U', 'S', 'STRIKE', 'DEL', 'SUB', 'SUP',
-                        'OL', 'UL', 'LI'
+                        'OL', 'UL', 'LI', 'BLOCKQUOTE'
                     ]);
 
                     // 子孫を先に処理してから親を整える。
@@ -3604,6 +3774,8 @@ body.dark #delete-doc-btn:hover > svg {
                     const caretMarker = document.createElement('span');
                     caretMarker.style.color = caretColor;
                     caretMarker.style.fontWeight = this.activeBold ? '700' : '400';
+                    caretMarker.style.fontStyle = this.activeItalic ? 'italic' : 'normal';
+                    caretMarker.style.textDecoration = this.activeUnderline ? 'underline' : 'none';
                     caretMarker.textContent = '\u200b';
                     fragment.appendChild(caretMarker);
 
@@ -3664,6 +3836,8 @@ body.dark #delete-doc-btn:hover > svg {
 
                 this.contentInput.addEventListener('paste', (e) => {
                     if (this.isViewMode || !e.clipboardData) return;
+                    // 独自貼り付け処理はDOMを直接置換するため、beforeinputより先に履歴を確保。
+                    this.pendingUndoSnapshot = this.captureUndoSnapshot();
                     const dt = e.clipboardData;
                     let html = '';
                     let isTypeTouchClipboard = false;
@@ -3713,6 +3887,8 @@ body.dark #delete-doc-btn:hover > svg {
                             : this.activeInk === 'orange' ? '#f59e0b' : '';
                         if (pasteInk) escaped = `<span style=\"color:${pasteInk}\">${escaped}</span>`;
                         if (this.activeBold) escaped = `<strong>${escaped}</strong>`;
+                        if (this.activeItalic) escaped = `<em>${escaped}</em>`;
+                        if (this.activeUnderline) escaped = `<u>${escaped}</u>`;
                         insertClipboardHtml(escaped);
                     }
                 });
@@ -3723,6 +3899,7 @@ body.dark #delete-doc-btn:hover > svg {
                 // compositionstart直前にツールバーで指定された書式をキャレットへ設定する。
                 this.contentInput.addEventListener('compositionstart', () => {
                     if (this.isViewMode) return;
+                    this.pendingUndoSnapshot = this.captureUndoSnapshot();
                     const selection = window.getSelection();
                     if (selection && selection.rangeCount && selection.isCollapsed &&
                         this.contentInput.contains(selection.anchorNode)) {
@@ -3734,6 +3911,9 @@ body.dark #delete-doc-btn:hover > svg {
                 // 削除後にツールバーの指定状態を復元する。カーソル移動先の文字からは取得しない。
                 let restoreFormattingAfterDelete = false;
                 this.contentInput.addEventListener('beforeinput', (e) => {
+                    if (!this.isApplyingHistory && !this.isViewMode && !e.isComposing) {
+                        this.pendingUndoSnapshot = this.captureUndoSnapshot();
+                    }
                     if (e.inputType && /^delete/.test(e.inputType)) {
                         restoreFormattingAfterDelete = true;
                     }
@@ -3750,6 +3930,7 @@ body.dark #delete-doc-btn:hover > svg {
                 });
 
                 this.contentInput.addEventListener('input', (inputEvent) => {
+                    if (!inputEvent.isComposing) this.recordUndoInput(inputEvent.inputType || '');
                     // 通常文字色のインライン固定を除去し、テーマ変数から表示させる。
                     // IME変換中のDOMは確定前に触らない。
                     if (!inputEvent.isComposing) this.normalizeThemeBoundTextColors(this.contentInput);
@@ -3776,6 +3957,7 @@ body.dark #delete-doc-btn:hover > svg {
                 this.contentInput.addEventListener('compositionend', () => {
                     requestAnimationFrame(() => {
                         this.normalizeThemeBoundTextColors(this.contentInput);
+                        this.recordUndoInput('insertCompositionText');
                         updateRealtimeCounts();
                     });
                 });
@@ -3788,7 +3970,13 @@ body.dark #delete-doc-btn:hover > svg {
                 // 本文の長さ・改行・装飾・幅・フォントが動的に変わっても、検索マーカーを再レイアウトする。
                 this.setupSearchLayoutObservers();
 
+                this.titleInput.addEventListener('beforeinput', () => {
+                    if (!this.isApplyingHistory && !this.isViewMode) {
+                        this.pendingUndoSnapshot = this.captureUndoSnapshot();
+                    }
+                });
                 this.titleInput.addEventListener('input', () => {
+                    this.recordUndoInput('title');
                     this.refreshBrandDashboard();
                     this.triggerAutoSave();
                 });
@@ -3873,9 +4061,12 @@ body.dark #delete-doc-btn:hover > svg {
                 });
 
                 // 初回レイアウト確定後に高さ合わせ
-                requestAnimationFrame(() => this.syncEditorHeight());
+                requestAnimationFrame(() => {
+                    this.syncEditorHeight();
+                    this.updateUndoButton();
+                });
 
-                // activeInk / activeBold はツールバーで明示的に選択された状態のみを保持する。
+                // activeInk / activeBold / activeItalic / activeUnderline はツールバーで明示選択された状態のみ保持する。
                 // カーソル移動先の既存文字から書式を読み取って状態を切り替えることはしない。
 
                 // Keypress Audio Feedback with smart Delete / Arrow handling
@@ -3894,6 +4085,7 @@ body.dark #delete-doc-btn:hover > svg {
                         }
                         return;
                     }
+
 
                     const el = this.contentInput;
                     const { start, end, hasSelection } = this.getSelectionOffsets();
@@ -4096,7 +4288,7 @@ body.dark #delete-doc-btn:hover > svg {
 
                 // 文字色（微薄赤 / 微薄オレンジ）
                 // ツールバーボタン押下で本文の選択範囲・キャレットを失わない。
-                ['ink-red-btn', 'ink-orange-btn', 'ink-clear-btn', 'bold-btn'].forEach((id) => {
+                ['ink-red-btn', 'ink-orange-btn', 'ink-clear-btn', 'bold-btn', 'italic-btn', 'underline-btn'].forEach((id) => {
                     document.getElementById(id)?.addEventListener('mousedown', (e) => e.preventDefault());
                 });
 
@@ -4123,7 +4315,16 @@ body.dark #delete-doc-btn:hover > svg {
                     this.audio.playPenClick();
                     this.setActiveBold();
                 });
-
+                document.getElementById('italic-btn').addEventListener('click', () => {
+                    if (this.isViewMode) return;
+                    this.audio.playPenClick();
+                    this.setActiveInlineFormat('italic');
+                });
+                document.getElementById('underline-btn').addEventListener('click', () => {
+                    if (this.isViewMode) return;
+                    this.audio.playPenClick();
+                    this.setActiveInlineFormat('underline');
+                });
                 // Library Panel
                 document.getElementById('library-btn').addEventListener('click', () => this.openLibrary());
                 // ホーム（保存済み文書）を開いた後の「×」にもツールバーと同じ「ポクっ」音
@@ -4284,6 +4485,16 @@ body.dark #delete-doc-btn:hover > svg {
                     window.print();
                 });
 
+                // 独自Undo（ブラウザ標準のCtrl+Zとは独立して動作）
+                document.getElementById('undo-btn')?.addEventListener('click', () => {
+                    this.audio.playToolbarClick();
+                    this.undo();
+                });
+                document.getElementById('redo-btn')?.addEventListener('click', () => {
+                    this.audio.playToolbarClick();
+                    this.redo();
+                });
+
                 // Copy to clipboard
                 document.getElementById('copy-btn').addEventListener('click', () => {
                     this.audio.playToolbarClick();
@@ -4322,6 +4533,19 @@ body.dark #delete-doc-btn:hover > svg {
                     const key = e.key.toLowerCase();
                     const code = e.code;
 
+                    // Ctrl+Z：元に戻す / Ctrl+X：やり直す
+                    // Ctrl+X のブラウザ標準「切り取り」よりアプリの編集履歴を優先する。
+                    if (key === 'z' && !e.shiftKey) {
+                        e.preventDefault(); e.stopImmediatePropagation();
+                        this.undo();
+                        return;
+                    }
+                    if (key === 'x' && !e.shiftKey) {
+                        e.preventDefault(); e.stopImmediatePropagation();
+                        this.redo();
+                        return;
+                    }
+
                     // Ctrl+O: 自動同期
                     // ブラウザ標準の「ファイルを開く」を抑止し、アプリの自動同期ボタンと同じ処理を実行。
                     if (key === 'o') {
@@ -4331,25 +4555,34 @@ body.dark #delete-doc-btn:hover > svg {
                         return;
                     }
 
-                    // Ctrl+矢印：赤 / オレンジ / 太字 / 全リセット
+                    // Ctrl+矢印：左右で文字色、上で太字→斜体→下線→解除、下で書式解除
                     // 閲覧モード中もショートカット自体は使用可能。
                     if (code === 'ArrowLeft' || code === 'ArrowRight' || code === 'ArrowUp' || code === 'ArrowDown') {
                         e.preventDefault(); e.stopImmediatePropagation();
                         this.audio.playPenClick();
                         if (code === 'ArrowLeft') this.setActiveInk('red');
                         else if (code === 'ArrowRight') this.setActiveInk('orange');
-                        else if (code === 'ArrowUp') this.setActiveBold();
+                        else if (code === 'ArrowUp') this.cycleActiveInlineFormat();
                         else {
                             this.activeInk = null;
                             this.activeBold = false;
+                            this.activeItalic = false;
+                            this.activeUnderline = false;
                             document.getElementById('ink-red-btn')?.classList.remove('active-ink');
                             document.getElementById('ink-orange-btn')?.classList.remove('active-ink');
                             document.getElementById('bold-btn')?.classList.remove('active-ink');
+                            document.getElementById('italic-btn')?.classList.remove('active-ink');
+                            document.getElementById('underline-btn')?.classList.remove('active-ink');
+                            document.getElementById('bold-btn')?.setAttribute('aria-pressed', 'false');
+                            document.getElementById('italic-btn')?.setAttribute('aria-pressed', 'false');
+                            document.getElementById('underline-btn')?.setAttribute('aria-pressed', 'false');
                             this.contentInput.focus();
                             try { document.execCommand('styleWithCSS', false, true); } catch (_) {}
                             // 色だけ標準化 + 太字だけ解除。removeFormat は使わない。
                             document.execCommand('foreColor', false, this.isDarkMode ? '#e8e4f0' : '#2b2927');
                             if (document.queryCommandState('bold')) document.execCommand('bold', false, null);
+                            if (document.queryCommandState('italic')) document.execCommand('italic', false, null);
+                            if (document.queryCommandState('underline')) document.execCommand('underline', false, null);
                         }
                         return;
                     }
@@ -6708,33 +6941,117 @@ this.searchMutationObserver = new MutationObserver((mutations) => {
                 this.applyInkToSelectionOrCaret(this.activeInk ? map[this.activeInk] : null);
             }
 
-            setActiveBold() {
+            commitUndoCommand(before, type = 'format') {
+                if (!before || this.isApplyingHistory) return;
+                const after = this.captureUndoSnapshot();
+                if (before.html === after.html && before.title === after.title) return;
+                this.undoStack.push(before);
+                if (this.undoStack.length > this.undoLimit) this.undoStack.shift();
+                this.redoStack.length = 0;
+                this.lastUndoGroupType = type;
+                this.lastUndoGroupAt = 0;
+                this.updateUndoButton();
+                this.updateCounts();
+                this.refreshBrandDashboard();
+                this.syncEditorHeight();
+                this.updateSearchHighlights();
+                this.scheduleSearchHighlightRefresh();
+                this.triggerAutoSave();
+            }
+
+            setInlineFormatState(format) {
+                this.activeBold = format === 'bold';
+                this.activeItalic = format === 'italic';
+                this.activeUnderline = format === 'underline';
+                const ids = { bold: 'bold-btn', italic: 'italic-btn', underline: 'underline-btn' };
+                Object.entries(ids).forEach(([key, id]) => {
+                    const btn = document.getElementById(id);
+                    if (!btn) return;
+                    const active = key === format;
+                    btn.classList.toggle('active-ink', active);
+                    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+                });
+            }
+
+            applyInlineCommand(format, enabled) {
+                const command = format === 'bold' ? 'bold' : format === 'italic' ? 'italic' : 'underline';
+                const current = !!document.queryCommandState(command);
+                if (current !== !!enabled) document.execCommand(command, false, null);
+            }
+
+            setActiveInlineFormat(format) {
                 const selection = window.getSelection();
                 const hasSelectedText = !!(
                     selection && !selection.isCollapsed && selection.rangeCount > 0 &&
                     this.contentInput.contains(selection.getRangeAt(0).commonAncestorContainer)
                 );
-                const btn = document.getElementById('bold-btn');
-
+                const before = this.captureUndoSnapshot();
                 if (hasSelectedText) {
-                    // 選択文字だけを太字化し、選択末尾の入力状態はツールバー設定へ戻す。
                     this.contentInput.focus();
                     try { document.execCommand('styleWithCSS', false, true); } catch (_) {}
-                    document.execCommand('bold', false, null);
-                    const range = window.getSelection().getRangeAt(0).cloneRange();
-                    range.collapse(false);
-                    window.getSelection().removeAllRanges();
-                    window.getSelection().addRange(range);
+                    this.applyInlineCommand(format, !document.queryCommandState(format));
+                    const currentSelection = window.getSelection();
+                    if (currentSelection && currentSelection.rangeCount) {
+                        const range = currentSelection.getRangeAt(0).cloneRange();
+                        range.collapse(false);
+                        currentSelection.removeAllRanges();
+                        currentSelection.addRange(range);
+                    }
+                    // 選択文字への一回限りの適用では、次の入力用に選んでいる書式状態を変えない。
                     this.restoreActiveFormattingAtCaret();
-                    return;
+                } else {
+                    const next = (format === 'bold' && this.activeBold) ||
+                        (format === 'italic' && this.activeItalic) ||
+                        (format === 'underline' && this.activeUnderline) ? null : format;
+                    this.setInlineFormatState(next);
+                    this.contentInput.focus();
+                    try { document.execCommand('styleWithCSS', false, true); } catch (_) {}
+                    this.applyInlineCommand('bold', this.activeBold);
+                    this.applyInlineCommand('italic', this.activeItalic);
+                    this.applyInlineCommand('underline', this.activeUnderline);
                 }
+                this.commitUndoCommand(before, 'format');
+            }
 
-                this.activeBold = !this.activeBold;
-                if (btn) btn.classList.toggle('active-ink', this.activeBold);
+            setActiveBold() {
+                this.setActiveInlineFormat('bold');
+            }
+
+            cycleActiveInlineFormat() {
+                const next = this.activeBold ? 'italic'
+                    : this.activeItalic ? 'underline'
+                    : this.activeUnderline ? null : 'bold';
+                const before = this.captureUndoSnapshot();
+                this.setInlineFormatState(next);
                 this.contentInput.focus();
                 try { document.execCommand('styleWithCSS', false, true); } catch (_) {}
-                const currentBold = document.queryCommandState('bold');
-                if (currentBold !== this.activeBold) document.execCommand('bold', false, null);
+                this.applyInlineCommand('bold', this.activeBold);
+                this.applyInlineCommand('italic', this.activeItalic);
+                this.applyInlineCommand('underline', this.activeUnderline);
+                this.commitUndoCommand(before, 'format-cycle');
+            }
+
+            toggleQuoteBlock() {
+                const before = this.captureUndoSnapshot();
+                const selection = window.getSelection();
+                const hasEditorSelection = !!(selection && selection.rangeCount &&
+                    this.contentInput.contains(selection.getRangeAt(0).commonAncestorContainer));
+                if (!hasEditorSelection) this.contentInput.focus();
+                const anchor = selection && selection.rangeCount ? selection.anchorNode : null;
+                const anchorElement = anchor && (anchor.nodeType === Node.ELEMENT_NODE ? anchor : anchor.parentElement);
+                const currentQuote = anchorElement?.closest?.('blockquote');
+                try {
+                    // 引用内で再度押すと通常段落へ戻し、外なら引用段落にする。
+                    document.execCommand('formatBlock', false, currentQuote ? 'p' : 'blockquote');
+                } catch (_) {
+                    // formatBlock 非対応環境では選択範囲をblockquoteで包む。
+                    const range = window.getSelection()?.rangeCount ? window.getSelection().getRangeAt(0) : null;
+                    if (range && !currentQuote) {
+                        const block = document.createElement('blockquote');
+                        try { range.surroundContents(block); } catch (_) {}
+                    }
+                }
+                this.commitUndoCommand(before, 'quote');
             }
 
             restoreActiveFormattingAtCaret() {
@@ -6750,11 +7067,9 @@ this.searchMutationObserver = new MutationObserver((mutations) => {
                         ? colors[this.activeInk]
                         : (this.isDarkMode ? '#e8e4f0' : '#2b2927');
                     document.execCommand('foreColor', false, intendedColor);
-
-                    const shouldBeBold = !!this.activeBold;
-                    if (document.queryCommandState('bold') !== shouldBeBold) {
-                        document.execCommand('bold', false, null);
-                    }
+                    this.applyInlineCommand('bold', this.activeBold);
+                    this.applyInlineCommand('italic', this.activeItalic);
+                    this.applyInlineCommand('underline', this.activeUnderline);
                 } catch (_) {}
             }
 
@@ -6829,5 +7144,87 @@ this.searchMutationObserver = new MutationObserver((mutations) => {
     </div>
     <div class="share-hint">※ 一部のアプリでは共有内容を反映させるためにリンク先のチャットや入力欄に貼り付け(ctrl + V)する必要があります。</div>
   </div>
-</div></body>
+</div>
+
+<!-- 書式ツールバー全体を、スクロール時に上部バー直下へ固定 -->
+<style id="format-toolbar-sticky-style">
+    /* スクロール領域上端をヘッダー直下に合わせ、紙面との隙間をなくす */
+    #editor-scroll {
+        padding-top: 0 !important;
+    }
+    #paper-sheet {
+        margin-top: 0 !important;
+    }
+    #color-toolbar {
+        position: sticky;
+        top: 0;
+        /* モーダル・サイドバーの暗幕より前面に出ないようにする */
+        z-index: 1 !important;
+        /* 紙面と同じ不透明な背景・質感・切替速度に統一 */
+        background-color: #fdfbf7 !important;
+        background-image: radial-gradient(#e5e0d8 0.75px, transparent 0.75px) !important;
+        background-size: 16px 16px !important;
+        background-position: 0 0 !important;
+        transition: background-color 0.3s ease !important;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        margin-top: -8px;
+        border-bottom: 0;
+        box-shadow: none;
+        transition: none !important;
+    }
+    body.dark #color-toolbar {
+        background-color: #2a2438 !important;
+        background-image: radial-gradient(#3d3550 0.75px, transparent 0.75px) !important;
+        background-size: 16px 16px !important;
+        background-position: 0 0 !important;
+        transition: background-color 0.3s ease !important;
+        border-bottom: 0;
+        box-shadow: none;
+    }
+    /* 共有画面はツールバーより前面に表示し、カードの背面へ隠す */
+    #share-menu {
+        z-index: 1000 !important;
+    }
+    /* 文書一覧を開いたとき、暗幕がツールバーにも均一にかかるようにする */
+    #sidebar-overlay {
+        z-index: 50 !important;
+    }
+    #sidebar {
+        z-index: 60 !important;
+    }
+    /* 印刷時は従来どおりツールバーを表示しない */
+    @media print {
+        #color-toolbar { position: static; }
+    }
+</style>
+
+
+<style id="toolbar-shared-paper-surface-fix">
+/* 文書と書式ツールバーで同じ背景トークンを共有し、色の切替を同期させる */
+body {
+    --paper-surface-color: #fdfbf7;
+    --paper-dot-color: #e5e0d8;
+}
+body.dark {
+    --paper-surface-color: #2a2438;
+    --paper-dot-color: #3d3550;
+}
+#paper-sheet.paper-bg {
+    background-color: var(--paper-surface-color) !important;
+    background-image: radial-gradient(var(--paper-dot-color) 0.75px, transparent 0.75px) !important;
+    background-size: 16px 16px !important;
+    transition: background-color 0.3s ease, box-shadow 0.3s ease !important;
+}
+#color-toolbar {
+    /* 透明化せず、文書と同じ変数を参照する */
+    background-color: var(--paper-surface-color) !important;
+    background-image: radial-gradient(var(--paper-dot-color) 0.75px, transparent 0.75px) !important;
+    background-size: 16px 16px !important;
+    background-position: 0 0 !important;
+    transition: background-color 0.3s ease !important;
+}
+</style>
+
+</body>
 </html>
