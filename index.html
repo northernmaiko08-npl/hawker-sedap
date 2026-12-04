@@ -2993,14 +2993,41 @@ body.dark #delete-doc-btn:hover > svg {
 
             async deleteDoc(id) {
                 return new Promise((resolve, reject) => {
-                    if (!this.db) return reject('DB未初期化');
+                    if (!this.db) return reject(new Error('DB未初期化'));
+                    if (id === undefined || id === null || id === '') {
+                        return reject(new Error('削除対象の文書IDがありません'));
+                    }
 
+                    let verified = false;
+                    let settled = false;
                     const transaction = this.db.transaction([STORE_NAME], 'readwrite');
                     const store = transaction.objectStore(STORE_NAME);
                     const request = store.delete(id);
 
-                    request.onsuccess = () => resolve();
-                    request.onerror = (e) => reject(e.target.error);
+                    const fail = (error) => {
+                        if (settled) return;
+                        settled = true;
+                        reject(error instanceof Error ? error : new Error(String(error || '文書の削除に失敗しました')));
+                    };
+
+                    request.onsuccess = () => {
+                        // 削除リクエストの成功だけで完了扱いにせず、同一トランザクション内で存在確認する。
+                        const verifyRequest = store.get(id);
+                        verifyRequest.onsuccess = () => {
+                            verified = verifyRequest.result === undefined;
+                            if (!verified) fail(new Error('削除後も文書が残っています'));
+                        };
+                        verifyRequest.onerror = (e) => fail(e.target.error || new Error('削除結果を確認できませんでした'));
+                    };
+                    request.onerror = (e) => fail(e.target.error || new Error('文書の削除リクエストに失敗しました'));
+                    transaction.oncomplete = () => {
+                        if (settled) return;
+                        if (!verified) return fail(new Error('文書の削除を確認できませんでした'));
+                        settled = true;
+                        resolve();
+                    };
+                    transaction.onerror = (e) => fail(transaction.error || e.target.error || new Error('削除トランザクションに失敗しました'));
+                    transaction.onabort = (e) => fail(transaction.error || e.target.error || new Error('削除トランザクションが中断されました'));
                 });
             }
 
@@ -3367,6 +3394,7 @@ body.dark #delete-doc-btn:hover > svg {
                 this.currentDocId = null;
                 this.createdAt = null;
                 this.autoSaveTimer = null;
+                this.deletingDocIds = new Set();
                 this.isFocusMode = false;
                 this.isDarkMode = false;
                 this.isSearchOpen = false;
@@ -5577,6 +5605,8 @@ this.searchMutationObserver = new MutationObserver((mutations) => {
             }
 
             async saveCurrentDocument(manual = false) {
+                // 削除処理中の文書を自動保存で復活させない。
+                if (this.currentDocId && this.deletingDocIds && this.deletingDocIds.has(this.currentDocId)) return;
                 const title = this.titleInput.value.trim() || '無題の文書';
                 const contentHtml = this.getHtml();
 
@@ -5696,13 +5726,13 @@ this.searchMutationObserver = new MutationObserver((mutations) => {
                     const deleteBtn = item.querySelector('.delete-btn');
                     deleteBtn.addEventListener('click', async (e) => {
                         e.stopPropagation();
-                        if (confirm(`「${doc.title || '無題の文書'}」を削除しますか？`)) {
-                            await this.db.deleteDoc(doc.id);
-                            if (this.currentDocId === doc.id) {
-                                this.createNewDocument();
-                            }
-                            await this.loadDocumentList();
+                        if (!confirm(`「${doc.title || '無題の文書'}」を削除しますか？`)) return;
+                        try {
+                            await this.deleteDocumentById(doc.id);
                             this.showToast('削除しました');
+                        } catch (err) {
+                            console.error('Delete failed:', err);
+                            this.showToast('削除に失敗しました');
                         }
                     });
 
@@ -7188,19 +7218,45 @@ this.searchMutationObserver = new MutationObserver((mutations) => {
                 } catch (_) {}
             }
 
-            async deleteCurrentDocument() {
-                if (this.isViewMode) return;
-                if (this.isViewMode) return;
-                const title = (this.titleInput.value || '').trim() || '無題の文書';
-                if (!confirm(`「${title}」を削除しますか？\nこの操作は取り消せません。`)) {
-                    return;
+            async deleteDocumentById(id) {
+                if (!id) throw new Error('削除対象の文書IDがありません');
+                if (!this.deletingDocIds) this.deletingDocIds = new Set();
+                if (this.deletingDocIds.has(id)) return;
+
+                this.deletingDocIds.add(id);
+                // 削除対象が編集中の文書なら、その文書の自動保存予約を止める。
+                // サイドバーから別文書を削除する場合、編集中の文書の保存は止めない。
+                if (this.currentDocId === id && this.autoSaveTimer) {
+                    clearTimeout(this.autoSaveTimer);
+                    this.autoSaveTimer = null;
                 }
+
                 try {
-                    if (this.currentDocId) {
-                        await this.db.deleteDoc(this.currentDocId);
+                    // IndexedDBは同一DB内のreadwriteトランザクションを順序づける。
+                    // 既に開始済みの保存があれば、その後に削除が実行される。
+                    await this.db.deleteDoc(id);
+
+                    if (this.currentDocId === id) {
+                        this.createNewDocument();
                     }
                     await this.loadDocumentList();
-                    this.createNewDocument();
+                } finally {
+                    this.deletingDocIds.delete(id);
+                }
+            }
+
+            async deleteCurrentDocument() {
+                if (this.isViewMode) return;
+                const id = this.currentDocId;
+                const title = (this.titleInput.value || '').trim() || '無題の文書';
+                if (!id) {
+                    this.showToast('削除対象の文書がありません');
+                    return;
+                }
+                if (!confirm(`「${title}」を削除しますか？\nこの操作は取り消せません。`)) return;
+
+                try {
+                    await this.deleteDocumentById(id);
                     this.showToast('削除しました');
                 } catch (err) {
                     console.error('Delete failed:', err);
