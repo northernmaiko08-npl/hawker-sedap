@@ -4749,7 +4749,8 @@ body.dark #delete-doc-btn:hover > svg {
                 const nodes = [];
                 while (walker.nextNode()) nodes.push(walker.currentNode);
 
-                const pattern = /https?:\/\/[^\s<>"'“”‘’]+|#[\p{L}\p{N}_-]+/gu;
+                // #以降は空白までをリンク範囲にする。日本語・英数字だけでなく、句読点や括弧などの記号もすべて含める。
+                const pattern = /https?:\/\/[^\s<>"'“”‘’]+|#[^\s]+/gu;
                 const trailingUrlPunctuation = /[),.!?;:，。！？、）】」』]+$/u;
 
                 nodes.forEach(node => {
