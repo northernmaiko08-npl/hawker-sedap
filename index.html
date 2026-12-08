@@ -2148,39 +2148,136 @@ body:not(.dark) #typewriter-backup-mode-overlay [data-backup-mode="create"] { ba
 body:not(.dark) #typewriter-backup-mode-overlay [data-backup-mode="load"] { background-color:#fff !important; border-color:#d6d3d1 !important; color:#292524 !important; }
 body:not(.dark) #typewriter-backup-mode-overlay [data-backup-mode="cancel"] { color:#6255a4 !important; }
 </style>
-
-  <!-- PWA Essential Settings (Auto-generated) -->
+  <!-- Type-Touch PWA / automatic update notification -->
   <link rel="manifest" href="manifest.json">
   <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js');
+    (() => {
+      if (!('serviceWorker' in navigator)) return;
+
+      const UPDATE_STATE_CACHE = 'typetouch-update-state-v1';
+      const UPDATE_STATE_KEY = new URL('__typetouch_update_state__', location.href).href;
+      const CHECK_INTERVAL = 5 * 60 * 1000;
+      let registration = null;
+      let checking = false;
+      let notificationShown = false;
+
+      async function readAcceptedHash() {
+        const cache = await caches.open(UPDATE_STATE_CACHE);
+        const response = await cache.match(UPDATE_STATE_KEY);
+        if (!response) return null;
+        const state = await response.json();
+        return typeof state.hash === 'string' ? state.hash : null;
+      }
+
+      async function saveAcceptedHash(hash) {
+        const cache = await caches.open(UPDATE_STATE_CACHE);
+        await cache.put(
+          UPDATE_STATE_KEY,
+          new Response(JSON.stringify({ hash }), {
+            headers: { 'Content-Type': 'application/json' }
+          })
+        );
+      }
+
+      async function fetchLatestHtmlHash() {
+        const url = new URL('index.html', location.href);
+        url.searchParams.set('__typetouch_update_check', Date.now().toString());
+        const response = await fetch(url.href, {
+          cache: 'no-store',
+          credentials: 'same-origin'
+        });
+        if (!response.ok) throw new Error('最新HTMLを取得できませんでした');
+        const html = await response.text();
+        const digest = await crypto.subtle.digest(
+          'SHA-256',
+          new TextEncoder().encode(html)
+        );
+        return Array.from(new Uint8Array(digest))
+          .map(byte => byte.toString(16).padStart(2, '0'))
+          .join('');
+      }
+
+      async function activateWaitingWorker() {
+        if (!registration) return;
+        await registration.update().catch(() => {});
+
+        let waitingWorker = registration.waiting;
+        if (!waitingWorker && registration.installing) {
+          waitingWorker = await new Promise(resolve => {
+            const installing = registration.installing;
+            let finished = false;
+            const finish = worker => {
+              if (finished) return;
+              finished = true;
+              clearTimeout(timeout);
+              resolve(worker);
+            };
+            const timeout = setTimeout(() => finish(registration.waiting), 8000);
+            installing.addEventListener('statechange', () => {
+              if (installing.state === 'installed') finish(registration.waiting || installing);
+              if (installing.state === 'redundant') finish(registration.waiting);
+            });
+          });
+        }
+
+        if (waitingWorker && waitingWorker.state !== 'redundant') {
+          const controllerChanged = new Promise(resolve => {
+            const timeout = setTimeout(resolve, 3000);
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+              clearTimeout(timeout);
+              resolve();
+            }, { once: true });
+          });
+          waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+          await controllerChanged;
+        }
+        location.reload();
+      }
+
+      async function checkForUpdate() {
+        if (checking || notificationShown || document.visibilityState === 'hidden') return;
+        checking = true;
+        try {
+          const latestHash = await fetchLatestHtmlHash();
+          const acceptedHash = await readAcceptedHash();
+
+          if (!acceptedHash) {
+            await saveAcceptedHash(latestHash);
+            return;
+          }
+
+          if (latestHash !== acceptedHash) {
+            notificationShown = true;
+            window.alert('TYPE-TOUCHの新しいバージョンが公開されました。更新するため、ページを再読み込みします。保存されているデータはそのまま新しいバージョンへ移行されます。');
+            await saveAcceptedHash(latestHash);
+            await activateWaitingWorker();
+          }
+        } catch (error) {
+          // オフライン時や一時的な通信失敗時は、次回の確認に任せます。
+        } finally {
+          checking = false;
+        }
+      }
+
+      window.addEventListener('load', async () => {
+        try {
+          registration = await navigator.serviceWorker.register('sw.js', {
+            updateViaCache: 'none'
+          });
+          await registration.update().catch(() => {});
+          await checkForUpdate();
+          setInterval(checkForUpdate, CHECK_INTERVAL);
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') checkForUpdate();
+          });
+          window.addEventListener('focus', checkForUpdate);
+        } catch (error) {
+          // Service Workerの登録に失敗しても、アプリ本体の動作は妨げません。
+        }
       });
-    }
+    })();
   </script>
 
-  <!-- PWA Essential Settings (Auto-generated) -->
-  <link rel="manifest" href="manifest.json">
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js');
-      });
-    }
-  </script>
-
-
-
-
-  <!-- PWA Essential Settings (Auto-generated) -->
-  <link rel="manifest" href="manifest.json">
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js');
-      });
-    }
-  </script>
 
 <style id="document-print-layout">
 @media print {
